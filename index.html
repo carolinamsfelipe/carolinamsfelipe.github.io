@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Índice de proyectos</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--text:#1b1f24;--muted:#6a737d;--accent:#2563eb;--border:#e3e6ea}
+  @media (prefers-color-scheme:dark){:root{--bg:#0f1317;--card:#171c22;--text:#e8ecf0;--muted:#8b95a1;--accent:#6ea8fe;--border:#262d35}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+  .wrap{max-width:1000px;margin:0 auto;padding:32px 16px 64px}
+  h1{margin:0 0 4px;font-size:1.8rem}
+  .sub{color:var(--muted);margin:0 0 20px}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+  input{flex:1;min-width:200px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font:inherit}
+  select{padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font:inherit}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
+  .card h2{margin:0;font-size:1.05rem;word-break:break-word}
+  .card p{margin:0;color:var(--muted);font-size:.92rem;flex:1}
+  .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .links a{padding:6px 12px;border-radius:8px;font-size:.88rem;text-decoration:none;border:1px solid var(--border);color:var(--text)}
+  .links a.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tag{font-size:.75rem;color:var(--muted)}
+  .msg{color:var(--muted);padding:24px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Mis proyectos</h1>
+  <p class="sub" id="sub">Cargando…</p>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Buscar proyecto…">
+    <select id="f">
+      <option value="all">Todos</option>
+      <option value="site">Solo con página web</option>
+      <option value="repo">Solo repos sin web</option>
+    </select>
+  </div>
+  <div id="out" class="grid"></div>
+</div>
+<script>
+const USER = "carolinamsfelipe";
+let repos = [];
+const out = document.getElementById("out"), sub = document.getElementById("sub");
+
+function siteUrl(r){
+  if (r.homepage) return r.homepage;
+  if (r.has_pages) return r.name.toLowerCase() === (USER + ".github.io").toLowerCase()
+    ? `https://${USER}.github.io/` : `https://${USER}.github.io/${r.name}/`;
+  return null;
+}
+function esc(s){return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+function render(){
+  const q = document.getElementById("q").value.toLowerCase();
+  const f = document.getElementById("f").value;
+  const list = repos.filter(r=>{
+    const s = siteUrl(r);
+    if (f==="site" && !s) return false;
+    if (f==="repo" && s) return false;
+    return (r.name+" "+(r.description||"")).toLowerCase().includes(q);
+  });
+  out.innerHTML = list.length ? list.map(r=>{
+    const s = siteUrl(r);
+    return `<div class="card">
+      <h2>${esc(r.name)}</h2>
+      <p>${esc(r.description) || "Sin descripción"}</p>
+      <span class="tag">${r.language?esc(r.language)+" · ":""}actualizado ${new Date(r.pushed_at).toLocaleDateString("es-AR")}</span>
+      <div class="links">
+        ${s?`<a class="primary" href="${esc(s)}" target="_blank" rel="noopener">Abrir página</a>`:""}
+        <a href="${esc(r.html_url)}" target="_blank" rel="noopener">Código</a>
+      </div></div>`;
+  }).join("") : `<div class="msg">No hay resultados.</div>`;
+}
+
+fetch(`https://api.github.com/users/${USER}/repos?per_page=100&sort=pushed`)
+  .then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
+  .then(d=>{
+    repos = d.filter(r=>!r.fork && r.name.toLowerCase() !== (USER+".github.io").toLowerCase());
+    sub.textContent = `${repos.length} proyectos · ${repos.filter(siteUrl).length} con página web`;
+    render();
+  })
+  .catch(()=>{ sub.textContent = "No se pudo cargar la lista (límite de la API de GitHub). Probá de nuevo en un rato."; });
+
+document.getElementById("q").addEventListener("input",render);
+document.getElementById("f").addEventListener("change",render);
+</script>
+</body>
+</html>
