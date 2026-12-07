@@ -50,11 +50,15 @@ const SNAPSHOT = [
   ["Centinela",true,"https://centinela-ivory.vercel.app"],
   ["Macroeconomia",true],["Mayoristaweb",true],
   ["monitor-pass-through",false],["monitor_fragilidad_fiscal",false],
-  ["SUDOKU",true],["Tp-Indicadores",false]
+  ["SUDOKU",true],["Tp-Indicadores",true]
 ].map(([name,has_pages,homepage])=>({name,has_pages,homepage,html_url:`https://github.com/carolinamsfelipe/${name}`}));
 const out = document.getElementById("out"), sub = document.getElementById("sub");
 
+// Webs alojadas fuera de GitHub que el repo no declara.
+const EXTRA = {"monitor-pass-through":"https://carolinafelipe-monitor-pass-through.streamlit.app"};
+
 function siteUrl(r){
+  if (EXTRA[r.name]) return EXTRA[r.name];
   if (r.homepage) return r.homepage;
   if (r.has_pages) return r.name.toLowerCase() === (USER + ".github.io").toLowerCase()
     ? `https://${USER}.github.io/` : `https://${USER}.github.io/${r.name}/`;
