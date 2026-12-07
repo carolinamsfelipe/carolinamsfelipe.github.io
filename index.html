@@ -43,6 +43,15 @@
 <script>
 const USER = "carolinamsfelipe";
 let repos = [];
+// Copia guardada: se muestra si GitHub no responde (límite de 60 consultas por hora).
+const SNAPSHOT = [
+  ["Adminya",true],["Adminyaaa",true],
+  ["Calculadora-financiera",true],
+  ["Centinela",true,"https://centinela-ivory.vercel.app"],
+  ["Macroeconomia",true],["Mayoristaweb",true],
+  ["monitor-pass-through",false],["monitor_fragilidad_fiscal",false],
+  ["SUDOKU",true],["Tp-Indicadores",false]
+].map(([name,has_pages,homepage])=>({name,has_pages,homepage,html_url:`https://github.com/carolinamsfelipe/${name}`}));
 const out = document.getElementById("out"), sub = document.getElementById("sub");
 
 function siteUrl(r){
@@ -67,7 +76,7 @@ function render(){
     return `<div class="card">
       <h2>${esc(r.name)}</h2>
       <p>${esc(r.description) || "Sin descripción"}</p>
-      <span class="tag">${r.language?esc(r.language)+" · ":""}actualizado ${new Date(r.pushed_at).toLocaleDateString("es-AR")}</span>
+      <span class="tag">${r.language?esc(r.language)+" · ":""}${r.pushed_at?"actualizado "+new Date(r.pushed_at).toLocaleDateString("es-AR"):""}</span>
       <div class="links">
         ${s?`<a class="primary" href="${esc(s)}" target="_blank" rel="noopener">Abrir página</a>`:""}
         <a href="${esc(r.html_url)}" target="_blank" rel="noopener">Código</a>
@@ -75,14 +84,25 @@ function render(){
   }).join("") : `<div class="msg">No hay resultados.</div>`;
 }
 
+const HIDDEN = [USER, USER+".github.io"].map(n=>n.toLowerCase());
+function show(list){
+  repos = list.filter(r=>!r.fork && !HIDDEN.includes(r.name.toLowerCase()));
+  sub.textContent = `${repos.length} proyectos · ${repos.filter(siteUrl).length} con página web`;
+  render();
+}
+
+// Primero la última lista conocida; después se intenta actualizar.
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem("repos")); } catch(e){}
+show(Array.isArray(saved) ? saved : SNAPSHOT);
+
 fetch(`https://api.github.com/users/${USER}/repos?per_page=100&sort=pushed`)
   .then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
   .then(d=>{
-    repos = d.filter(r=>!r.fork && r.name.toLowerCase() !== (USER+".github.io").toLowerCase());
-    sub.textContent = `${repos.length} proyectos · ${repos.filter(siteUrl).length} con página web`;
-    render();
+    show(d);
+    try { localStorage.setItem("repos", JSON.stringify(d)); } catch(e){}
   })
-  .catch(()=>{ sub.textContent = "No se pudo cargar la lista (límite de la API de GitHub). Probá de nuevo en un rato."; });
+  .catch(()=>{});
 
 document.getElementById("q").addEventListener("input",render);
 document.getElementById("f").addEventListener("change",render);
